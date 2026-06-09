@@ -1,0 +1,1986 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>ChickenFarm Simulator Pro</title>
+
+    <style>
+        :root {
+            --primary: #ffcc00;
+            --primary-dark: #e0b000;
+            --secondary: #ff6b6b;
+            --bg-sky: #87CEEB;
+            --grass-dark: #4ca63b;
+            --grass-light: #5cb847;
+            --wood: #8e5431;
+            --ui-dark: rgba(20, 20, 20, 0.85);
+            --ui-border: rgba(255, 255, 255, 0.2);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        body {
+            overflow: hidden;
+            background: var(--bg-sky);
+            width: 100vw;
+            height: 100vh;
+            touch-action: none;
+        }
+
+        /* ========================= */
+        /* LANDING PAGE / MENU */
+        /* ========================= */
+        #menu {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(rgba(0, 0, 0, 0.4), rgba(0, 0, 0, 0.5)),
+                        url('https://images.unsplash.com/photo-1500595046743-cd271d694d30?q=80&w=1600&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            flex-direction: column;
+            z-index: 100;
+            transition: opacity 0.5s ease;
+        }
+
+        .logo-container {
+            text-align: center;
+            margin-bottom: 30px;
+            animation: bounce 3s infinite ease-in-out;
+        }
+
+        .logo {
+            font-size: 64px;
+            color: #fff;
+            font-weight: 900;
+            text-shadow: 0 8px 0 #c68a00, 0 15px 20px rgba(0,0,0,0.5);
+            letter-spacing: 2px;
+            text-transform: uppercase;
+        }
+
+        .logo span {
+            color: var(--primary);
+        }
+
+        .subtitle {
+            color: #f0f0f0;
+            font-size: 18px;
+            font-weight: 600;
+            text-shadow: 1px 1px 5px rgba(0,0,0,0.8);
+            margin-top: 5px;
+        }
+
+        .menu-box {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(15px);
+            -webkit-backdrop-filter: blur(15px);
+            padding: 35px;
+            border-radius: 30px;
+            border: 2px solid var(--ui-border);
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+            width: 360px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.3);
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        input, select {
+            padding: 14px 18px;
+            border: 2px solid transparent;
+            border-radius: 16px;
+            font-size: 16px;
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            outline: none;
+            transition: all 0.3s;
+            font-weight: 600;
+        }
+
+        input:focus, select:focus {
+            border-color: var(--primary);
+            box-shadow: 0 0 10px rgba(255, 204, 0, 0.5);
+            background: #fff;
+        }
+
+        .play-btn {
+            padding: 18px;
+            border: none;
+            border-radius: 18px;
+            font-size: 20px;
+            cursor: pointer;
+            background: linear-gradient(135deg, var(--primary) 0%, #ffaa00 100%);
+            color: #3d2200;
+            font-weight: 800;
+            transition: all 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            box-shadow: 0 6px 0 #b37700, 0 10px 20px rgba(0,0,0,0.3);
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 10px;
+        }
+
+        .play-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 0 #b37700, 0 12px 24px rgba(0,0,0,0.4);
+        }
+
+        .play-btn:active {
+            transform: translateY(4px);
+            box-shadow: 0 2px 0 #b37700, 0 4px 8px rgba(0,0,0,0.3);
+        }
+
+        /* ========================= */
+        /* GAME CORE */
+        /* ========================= */
+        #game {
+            width: 100vw;
+            height: 100vh;
+            display: none;
+            position: relative;
+            overflow: hidden;
+            background: radial-gradient(circle, #a1f084 0%, #47a32c 100%);
+        }
+
+        /* MAP & LAYERS */
+        #world {
+            position: absolute;
+            width: 3000px;
+            height: 3000px;
+            top: 0;
+            left: 0;
+            transform-origin: 0 0;
+        }
+
+        .grass {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background-color: var(--grass-light);
+            background-image: 
+                radial-gradient(var(--grass-dark) 15%, transparent 16%),
+                radial-gradient(var(--grass-dark) 15%, transparent 16%);
+            background-size: 60px 60px;
+            background-position: 0 0, 30px 30px;
+        }
+
+        /* Border pagar peta */
+        .fence-border {
+            position: absolute;
+            border: 15px solid #85532d;
+            border-radius: 30px;
+            box-sizing: border-box;
+            pointer-events: none;
+            box-shadow: inset 0 0 50px rgba(0,0,0,0.4);
+        }
+
+        /* DECORATIONS (FLOWERS & ROCKS) */
+        .deco {
+            position: absolute;
+            pointer-events: none;
+            opacity: 0.8;
+        }
+        .deco-flower {
+            width: 12px;
+            height: 12px;
+            background: white;
+            border-radius: 50%;
+            box-shadow: 0 0 0 4px #ffeb3b, 10px 10px 0 white, -10px 10px 0 white, 10px -10px 0 white, -10px -10px 0 white;
+        }
+        .deco-rock {
+            width: 24px;
+            height: 16px;
+            background: #95a5a6;
+            border-radius: 50% 50% 40% 40%;
+            border-bottom: 4px solid #7f8c8d;
+        }
+
+        /* COOP / KANDANG UTAMA */
+        .cage {
+            position: absolute;
+            width: 240px;
+            height: 240px;
+            background: rgba(142, 84, 49, 0.2);
+            border: 8px dashed #8e5431;
+            border-radius: 30px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+
+        .cage-house {
+            width: 140px;
+            height: 140px;
+            background: #c0392b;
+            border: 6px solid #8e5431;
+            border-radius: 15px;
+            position: relative;
+            box-shadow: 0 15px 20px rgba(0,0,0,0.3);
+        }
+
+        .cage-house::before {
+            content: '';
+            position: absolute;
+            top: -40px;
+            left: -20px;
+            width: 168px;
+            height: 50px;
+            background: #e74c3c;
+            border-bottom: 6px solid #8e5431;
+            transform: rotate(-15deg);
+            border-radius: 10px;
+        }
+
+        .cage-house::after {
+            content: '';
+            position: absolute;
+            bottom: 0;
+            left: 45px;
+            width: 50px;
+            height: 60px;
+            background: #2c3e50;
+            border-radius: 10px 10px 0 0;
+        }
+
+        .cage-label {
+            position: absolute;
+            top: -35px;
+            background: var(--wood);
+            color: white;
+            padding: 5px 15px;
+            border-radius: 10px;
+            font-weight: 900;
+            font-size: 14px;
+            box-shadow: 0 5px 0px #5c351e;
+            white-space: nowrap;
+        }
+
+        /* PLAYER */
+        .player {
+            position: absolute;
+            width: 75px;
+            height: 95px;
+            z-index: 10;
+            will-change: transform;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-end;
+        }
+
+        .player-sprite {
+            width: 70px;
+            height: 70px;
+            position: relative;
+            transition: transform 0.1s;
+        }
+
+        .head {
+            width: 54px;
+            height: 54px;
+            background: #f1c40f;
+            border-radius: 50%;
+            position: absolute;
+            top: 0;
+            left: 8px;
+            box-shadow: inset -4px -4px 0 rgba(0,0,0,0.15), 0 4px 10px rgba(0,0,0,0.15);
+            z-index: 2;
+        }
+
+        .eye {
+            width: 7px;
+            height: 7px;
+            background: #111;
+            border-radius: 50%;
+            position: absolute;
+            top: 22px;
+            transition: all 0.1s;
+        }
+        .eye.left { left: 14px; }
+        .eye.right { right: 14px; }
+
+        .blush {
+            width: 8px;
+            height: 4px;
+            background: #ff7675;
+            border-radius: 50%;
+            position: absolute;
+            top: 30px;
+        }
+        .blush.left { left: 10px; }
+        .blush.right { right: 10px; }
+
+        .body {
+            width: 68px;
+            height: 38px;
+            border-radius: 16px;
+            position: absolute;
+            bottom: 4px;
+            left: 1px;
+            box-shadow: inset -5px -5px 0 rgba(0,0,0,0.15), 0 5px 8px rgba(0,0,0,0.15);
+            z-index: 1;
+        }
+
+        /* Backpack tas ayam */
+        .backpack {
+            position: absolute;
+            width: 35px;
+            height: 35px;
+            background: #d35400;
+            border-radius: 8px;
+            left: 17px;
+            bottom: 15px;
+            z-index: 0;
+            box-shadow: inset -3px -3px 0 rgba(0,0,0,0.2);
+            border: 2px solid #a04000;
+        }
+
+        .hat {
+            position: absolute;
+            top: -12px;
+            left: 10px;
+            font-size: 24px;
+            z-index: 5;
+            transform: rotate(-10deg);
+        }
+
+        .name-container {
+            background: rgba(0, 0, 0, 0.6);
+            padding: 3px 10px;
+            border-radius: 12px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 800;
+            white-space: nowrap;
+            margin-bottom: 4px;
+            border: 1px solid rgba(255,255,255,0.15);
+        }
+
+        /* SHADOWS GLOBAL */
+        .shadow-cast {
+            position: absolute;
+            width: 50px;
+            height: 12px;
+            background: rgba(0, 0, 0, 0.25);
+            border-radius: 50%;
+            bottom: -2px;
+            left: 12px;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* CHICKEN */
+        .chicken {
+            position: absolute;
+            width: 48px;
+            height: 48px;
+            z-index: 8;
+            will-change: transform;
+        }
+
+        .chicken-sprite {
+            width: 44px;
+            height: 44px;
+            background: #ffffff;
+            border-radius: 50% 50% 45% 45%;
+            position: relative;
+            box-shadow: inset -3px -3px 0 #e0e0e0, 0 4px 6px rgba(0,0,0,0.1);
+            border: 1px solid #ddd;
+        }
+
+        /* Jengger Merah */
+        .chicken-comb {
+            position: absolute;
+            width: 14px;
+            height: 10px;
+            background: #ff2a2a;
+            border-radius: 50% 50% 0 0;
+            top: -6px;
+            left: 15px;
+        }
+
+        /* Paruh Kuning */
+        .chicken-beak {
+            position: absolute;
+            width: 10px;
+            height: 8px;
+            background: #ff9f43;
+            border-radius: 0 100% 100% 0;
+            top: 18px;
+            right: -4px;
+            transform: rotate(-10deg);
+        }
+
+        /* Sayap Samping */
+        .chicken-wing {
+            position: absolute;
+            width: 16px;
+            height: 12px;
+            background: #f5f5f5;
+            border-radius: 50%;
+            top: 18px;
+            left: 4px;
+            border: 1px solid #e5e5e5;
+            transform-origin: left center;
+        }
+
+        .chicken-eye {
+            position: absolute;
+            width: 5px;
+            height: 5px;
+            background: #000;
+            border-radius: 50%;
+            top: 13px;
+            right: 10px;
+        }
+
+        /* TRAILING CHICKENS */
+        .carrying-chicken {
+            position: absolute;
+            z-index: 9;
+            transition: left 0.15s cubic-bezier(0.1, 0.8, 0.2, 1), top 0.15s cubic-bezier(0.1, 0.8, 0.2, 1);
+        }
+
+        /* HUD & UI LAYERS */
+        #hud {
+            position: fixed;
+            top: 20px;
+            left: 20px;
+            z-index: 50;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            pointer-events: none;
+        }
+
+        .hud-card {
+            background: var(--ui-dark);
+            border: 1px solid var(--ui-border);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            padding: 12px 20px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            color: #fff;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            pointer-events: auto;
+        }
+
+        .hud-icon {
+            font-size: 28px;
+            filter: drop-shadow(0 2px 4px rgba(0,0,0,0.2));
+        }
+
+        .hud-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .hud-label {
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            color: #ccc;
+            font-weight: 700;
+        }
+
+        .hud-value {
+            font-size: 24px;
+            font-weight: 900;
+            color: var(--primary);
+        }
+
+        /* Stamina Bar */
+        .stamina-container {
+            width: 150px;
+            height: 10px;
+            background: rgba(255,255,255,0.2);
+            border-radius: 5px;
+            margin-top: 4px;
+            overflow: hidden;
+            border: 1px solid rgba(0,0,0,0.2);
+        }
+
+        .stamina-bar {
+            height: 100%;
+            width: 100%;
+            background: linear-gradient(90deg, #2ecc71, #27ae60);
+            border-radius: 5px;
+            transition: width 0.1s linear, background-color 0.3s;
+        }
+
+        /* Mini Map */
+        #minimap {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            width: 140px;
+            height: 140px;
+            background: rgba(20, 20, 20, 0.8);
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 24px;
+            z-index: 50;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+        #minimap-canvas {
+            width: 100%;
+            height: 100%;
+        }
+
+        /* CONTROL BUTTONS */
+        .controls {
+            position: fixed;
+            right: 30px;
+            bottom: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+            z-index: 50;
+        }
+
+        .control-btn {
+            width: 80px;
+            height: 80px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.85);
+            border: 4px solid var(--primary);
+            font-size: 16px;
+            font-weight: 900;
+            color: #333;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.2), inset 0 -4px 0 rgba(0,0,0,0.15);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            transition: all 0.1s;
+        }
+
+        .control-btn:active {
+            transform: scale(0.9);
+            background: var(--primary);
+            color: #fff;
+            box-shadow: 0 4px 8px rgba(0,0,0,0.2);
+        }
+
+        .control-btn span {
+            font-size: 10px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-top: 2px;
+            color: #666;
+        }
+
+        /* MOBILE JOYSTICK */
+        #joystick {
+            position: fixed;
+            bottom: 40px;
+            left: 40px;
+            width: 130px;
+            height: 130px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.15);
+            border: 3px dashed rgba(255, 255, 255, 0.4);
+            backdrop-filter: blur(5px);
+            -webkit-backdrop-filter: blur(5px);
+            z-index: 50;
+            touch-action: none;
+        }
+
+        #stick {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #ffffff 0%, #e0e0e0 100%);
+            border-radius: 50%;
+            top: 32px;
+            left: 32px;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.3);
+            cursor: pointer;
+            will-change: transform;
+        }
+
+        /* ========================= */
+        /* SHOP SYSTEM UI */
+        /* ========================= */
+        #shop-toggle {
+            position: fixed;
+            top: 180px;
+            left: 20px;
+            background: var(--wood);
+            border: 2px solid var(--primary);
+            color: #fff;
+            padding: 10px 18px;
+            border-radius: 15px;
+            font-weight: 800;
+            cursor: pointer;
+            z-index: 50;
+            box-shadow: 0 5px 0 #5c351e;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        #shop-toggle:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 #5c351e;
+        }
+
+        #shop-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.6);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            z-index: 200;
+            display: none;
+            justify-content: center;
+            align-items: center;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .shop-container {
+            background: #2c3e50;
+            border: 6px solid var(--wood);
+            border-radius: 30px;
+            width: 90%;
+            max-width: 500px;
+            max-height: 85vh;
+            overflow-y: auto;
+            color: #fff;
+            padding: 25px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.5);
+            position: relative;
+        }
+
+        .shop-header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid rgba(255,255,255,0.1);
+            padding-bottom: 15px;
+        }
+
+        .shop-header h2 {
+            font-size: 28px;
+            color: var(--primary);
+            text-transform: uppercase;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .shop-header p {
+            font-size: 14px;
+            color: #bdc3c7;
+        }
+
+        .shop-items {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .shop-item {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255,255,255,0.15);
+            border-radius: 20px;
+            padding: 15px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            transition: transform 0.2s;
+        }
+
+        .shop-item:hover {
+            transform: translateY(-2px);
+            background: rgba(255, 255, 255, 0.12);
+        }
+
+        .item-info {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .item-name {
+            font-weight: 800;
+            font-size: 16px;
+            color: #fff;
+        }
+
+        .item-desc {
+            font-size: 12px;
+            color: #bdc3c7;
+        }
+
+        .item-level {
+            font-size: 11px;
+            font-weight: bold;
+            color: var(--primary);
+            text-transform: uppercase;
+        }
+
+        .buy-btn {
+            background: var(--primary);
+            color: #2c3e50;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 12px;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+
+        .buy-btn:hover {
+            background: #ffe066;
+            transform: scale(1.05);
+        }
+
+        .buy-btn.maxed {
+            background: #7f8c8d;
+            color: #bdc3c7;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .close-shop {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: #e74c3c;
+            border: none;
+            color: white;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 18px;
+            cursor: pointer;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* KEYBOARD TIP HELPER */
+        .keyboard-hint {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0,0,0,0.6);
+            backdrop-filter: blur(5px);
+            padding: 8px 16px;
+            border-radius: 20px;
+            color: #fff;
+            font-size: 12px;
+            font-weight: 600;
+            pointer-events: none;
+            z-index: 40;
+            text-align: center;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            display: flex;
+            gap: 10px;
+        }
+
+        .key-badge {
+            background: #fff;
+            color: #222;
+            padding: 1px 6px;
+            border-radius: 4px;
+            font-weight: 800;
+            box-shadow: 0 2px 0 #999;
+        }
+
+        /* ANIMATIONS */
+        @keyframes bounce {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        @keyframes walk-anim {
+            0%, 100% { transform: rotate(-5deg) translateY(0); }
+            50% { transform: rotate(5deg) translateY(-5px); }
+        }
+
+        @keyframes run-anim {
+            0%, 100% { transform: rotate(-10deg) translateY(0); }
+            50% { transform: rotate(10deg) translateY(-8px); }
+        }
+
+        @keyframes chicken-peck {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(0.95) rotate(10deg); }
+        }
+
+        /* NOTIFICATION POPUP */
+        #game-toast {
+            position: fixed;
+            bottom: 120px;
+            left: 50%;
+            transform: translateX(-50%) translateY(20px);
+            background: rgba(46, 204, 113, 0.95);
+            color: #fff;
+            padding: 12px 24px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 15px;
+            z-index: 300;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            pointer-events: none;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+        }
+
+        #game-toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        /* Responsive Design */
+        @media (max-width: 768px) {
+            .logo { font-size: 45px; }
+            .menu-box { width: 90%; max-width: 320px; padding: 25px; }
+            #joystick { bottom: 30px; left: 20px; width: 110px; height: 110px; }
+            #stick { width: 50px; height: 50px; top: 27px; left: 27px; }
+            .controls { right: 20px; bottom: 30px; gap: 10px; }
+            .control-btn { width: 70px; height: 70px; font-size: 14px; }
+            #minimap { width: 100px; height: 100px; top: 15px; right: 15px; }
+            #hud { top: 15px; left: 15px; }
+            .hud-card { padding: 8px 14px; gap: 8px; }
+            .hud-value { font-size: 18px; }
+            #shop-toggle { top: 150px; left: 15px; padding: 8px 14px; font-size: 13px; }
+            .keyboard-hint { display: none; }
+        }
+    </style>
+</head>
+
+<body>
+
+    <!-- MENUS & SETTINGS -->
+    <div id="menu">
+        <div class="logo-container">
+            <div class="logo">Chicken<span>Farm</span></div>
+            <div class="subtitle">Simulator Pro 3D-Lite</div>
+        </div>
+
+        <div class="menu-box">
+            <div class="input-group">
+                <label for="playerName">Nama Peternak</label>
+                <input type="text" id="playerName" placeholder="Ketik nama kamu..." maxlength="12" value="Peternak Hebat">
+            </div>
+
+            <div class="input-group">
+                <label for="playerColor">Warna Baju</label>
+                <select id="playerColor">
+                    <option value="#3498db">Biru Muda</option>
+                    <option value="#9b59b6">Ungu Anggun</option>
+                    <option value="#e74c3c">Merah Berani</option>
+                    <option value="#2ecc71">Hijau Segar</option>
+                    <option value="#f1c40f">Kuning Terang</option>
+                    <option value="#e67e22">Oranye Senja</option>
+                    <option value="#ff66cc">Pink Manis</option>
+                </select>
+            </div>
+
+            <div class="input-group">
+                <label for="playerHat">Aksesoris Topi</label>
+                <select id="playerHat">
+                    <option value="🤠">Topi Koboi 🤠</option>
+                    <option value="👑">Mahkota Raja 👑</option>
+                    <option value="🎩">Pesulap 🎩</option>
+                    <option value="👒">Topi Pantai 👒</option>
+                    <option value="🌾">Topi Jerami 🌾</option>
+                    <option value="">Tanpa Topi</option>
+                </select>
+            </div>
+
+            <button class="play-btn" onclick="startGame()">Mulai Beternak!</button>
+        </div>
+    </div>
+
+    <!-- GAMEWORLD VIEWPORT -->
+    <div id="game">
+
+        <!-- HUD -->
+        <div id="hud">
+            <!-- Score Card -->
+            <div class="hud-card">
+                <div class="hud-icon">🥚</div>
+                <div class="hud-info">
+                    <span class="hud-label">Di Kandang</span>
+                    <span class="hud-value" id="score">0</span>
+                </div>
+            </div>
+
+            <!-- Bag / Carry Capacity Card -->
+            <div class="hud-card">
+                <div class="hud-icon">🎒</div>
+                <div class="hud-info">
+                    <span class="hud-label">Dipeluk (Max <span id="maxCarryText">3</span>)</span>
+                    <span class="hud-value" id="carryCount">0</span>
+                </div>
+            </div>
+
+            <!-- Stamina Card -->
+            <div class="hud-card">
+                <div class="hud-icon">⚡</div>
+                <div class="hud-info">
+                    <span class="hud-label">Energi</span>
+                    <div class="stamina-container">
+                        <div class="stamina-bar" id="staminaBar"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- SHOP SHORTCUT -->
+        <button id="shop-toggle" onclick="toggleShop(true)">🏪 Toko Upgrade</button>
+
+        <!-- MINI MAP -->
+        <div id="minimap">
+            <canvas id="minimap-canvas"></canvas>
+        </div>
+
+        <!-- KEYBOARD HELP FOR PC -->
+        <div class="keyboard-hint">
+            <span>Gerak: <span class="key-badge">W</span> <span class="key-badge">A</span> <span class="key-badge">S</span> <span class="key-badge">D</span> atau Panah</span>
+            <span>Lari: <span class="key-badge">SHIFT</span></span>
+            <span>Lompat: <span class="key-badge">SPASI</span></span>
+        </div>
+
+        <!-- PHYSICAL GAME WORLD -->
+        <div id="world">
+            <div class="grass"></div>
+            
+            <!-- Dynamic boundaries (generated in JS) -->
+            <div id="fence" class="fence-border"></div>
+
+            <!-- Main Cage (Coop) -->
+            <div class="cage" id="coop" style="top:1380px; left:1380px;">
+                <div class="cage-house"></div>
+                <div class="cage-label">KANDANG UTAMA 🏡</div>
+            </div>
+
+            <!-- Dynamic chickens and decorations container -->
+            <div id="decorations-container"></div>
+            <div id="chickens-container"></div>
+
+            <!-- Playable character -->
+            <div class="player" id="player">
+                <div class="name-container" id="nameTag">PLAYER</div>
+                <div class="player-sprite" id="spriteWrapper">
+                    <div class="hat" id="hatSlot">🤠</div>
+                    <div class="head">
+                        <div class="eye left" id="eyeLeft"></div>
+                        <div class="eye right" id="eyeRight"></div>
+                        <div class="blush left"></div>
+                        <div class="blush right"></div>
+                    </div>
+                    <div class="body" id="bodyColor"></div>
+                    <div class="backpack"></div>
+                </div>
+                <div class="shadow-cast"></div>
+            </div>
+        </div>
+
+        <!-- JOYSTICK INTERFACE FOR MOBILE -->
+        <div id="joystick">
+            <div id="stick"></div>
+        </div>
+
+        <!-- TRIGGER BUTTONS -->
+        <div class="controls">
+            <button class="control-btn" id="runBtn">⚡<span>LARI</span></button>
+            <button class="control-btn" id="jumpBtn">🦘<span>LOMPAT</span></button>
+        </div>
+
+        <!-- UPGRADE MODAL -->
+        <div id="shop-modal">
+            <div class="shop-container">
+                <button class="close-shop" onclick="toggleShop(false)">×</button>
+                <div class="shop-header">
+                    <h2>🏪 Toko Peternak</h2>
+                    <p>Upgrade kapasitas & statistik dengan telur (Score)</p>
+                </div>
+                <div class="shop-items">
+                    <div class="shop-item">
+                        <div class="item-info">
+                            <span class="item-name">🏃 Kecepatan Berlari</span>
+                            <span class="item-desc">Bergerak lebih cepat melintasi peternakan</span>
+                            <span class="item-level" id="speedLvlText">Level 1</span>
+                        </div>
+                        <button class="buy-btn" id="btnBuySpeed" onclick="buyUpgrade('speed')">10 🥚</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div class="item-info">
+                            <span class="item-name">🎒 Kapasitas Pelukan</span>
+                            <span class="item-desc">Membawa lebih banyak ayam sekaligus</span>
+                            <span class="item-level" id="carryLvlText">Level 1 (Max 3)</span>
+                        </div>
+                        <button class="buy-btn" id="btnBuyCarry" onclick="buyUpgrade('carry')">15 🥚</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div class="item-info">
+                            <span class="item-name">⚡ Kapasitas Energi</span>
+                            <span class="item-desc">Memulihkan dan menambah cadangan energi lari</span>
+                            <span class="item-level" id="staminaLvlText">Level 1</span>
+                        </div>
+                        <button class="buy-btn" id="btnBuyStamina" onclick="buyUpgrade('stamina')">8 🥚</button>
+                    </div>
+
+                    <div class="shop-item">
+                        <div class="item-info">
+                            <span class="item-name">🌈 Kostum Eksklusif</span>
+                            <span class="item-desc">Ganti warna pakaian kamu secara premium</span>
+                            <span class="item-level">Kosmetik Mewah</span>
+                        </div>
+                        <button class="buy-btn" onclick="randomizeSkinColor()">5 🥚</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- NOTIFICATION CONTAINER -->
+        <div id="game-toast">Notifikasi</div>
+    </div>
+
+    <!-- AUDIO SYNTHESIS SYSTEM & ENGINE SCRIPT -->
+    <script>
+        /* ======================================================= */
+        /* AUDIO SYNTHESIS ENGINE (No external asset files needed) */
+        /* ======================================================= */
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playSound(type) {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            try {
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain);
+                gain.connect(audioCtx.destination);
+
+                const now = audioCtx.currentTime;
+
+                if (type === 'pickup') {
+                    // Cute high-pitch pop sound
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(1000, now + 0.15);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.15);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                } 
+                else if (type === 'deposit') {
+                    // Success chord
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(523.25, now); // C5
+                    osc.frequency.setValueAtTime(659.25, now + 0.08); // E5
+                    osc.frequency.setValueAtTime(783.99, now + 0.16); // G5
+                    gain.gain.setValueAtTime(0.2, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+                    osc.start(now);
+                    osc.stop(now + 0.35);
+                } 
+                else if (type === 'upgrade') {
+                    // Bright ascending arcade sound
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(200, now);
+                    osc.frequency.linearRampToValueAtTime(800, now + 0.3);
+                    gain.gain.setValueAtTime(0.15, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.3);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } 
+                else if (type === 'jump') {
+                    // Soft sweeping spring-like sound
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(150, now);
+                    osc.frequency.exponentialRampToValueAtTime(450, now + 0.2);
+                    gain.gain.setValueAtTime(0.25, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                }
+                else if (type === 'fail') {
+                    // Low error buzz
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(120, now);
+                    osc.frequency.linearRampToValueAtTime(80, now + 0.2);
+                    gain.gain.setValueAtTime(0.3, now);
+                    gain.gain.exponentialRampToValueAtTime(0.01, now + 0.2);
+                    osc.start(now);
+                    osc.stop(now + 0.2);
+                }
+            } catch (e) {
+                console.warn("Audio Context blocked or failed to initialize:", e);
+            }
+        }
+
+        /* ======================================================= */
+        /* GAME CONFIGURATION & CONSTANTS */
+        /* ======================================================= */
+        const MAP_SIZE = 3000;
+        const CAGE_X = 1380; // center is ~1500
+        const CAGE_Y = 1380;
+        const CAGE_RADIUS = 120; // Collision boundary box
+
+        // Dom Elements
+        const menu = document.getElementById("menu");
+        const game = document.getElementById("game");
+        const player = document.getElementById("player");
+        const bodyColor = document.getElementById("bodyColor");
+        const nameTag = document.getElementById("nameTag");
+        const hatSlot = document.getElementById("hatSlot");
+        const world = document.getElementById("world");
+        const fence = document.getElementById("fence");
+        const chickensContainer = document.getElementById("chickens-container");
+        const decoContainer = document.getElementById("decorations-container");
+        const spriteWrapper = document.getElementById("spriteWrapper");
+        const minimapCanvas = document.getElementById("minimap-canvas");
+        const minimapCtx = minimapCanvas.getContext("2d");
+
+        // Game State Variables
+        let score = 0;
+        let isGameRunning = false;
+        
+        // Character attributes
+        let playerX = 1500;
+        let playerY = 1500;
+        let playerZ = 0; // vertical offset (jumping)
+        let playerAngle = 0;
+        let isJumping = false;
+        let jumpVelocity = 0;
+        const gravity = 0.6;
+
+        // Player Stats & Upgrades
+        let stats = {
+            speedLevel: 1,
+            carryLevel: 1,
+            staminaLevel: 1,
+            maxCarry: 3,
+            baseSpeed: 5,
+            runSpeedMultiplier: 1.7,
+            maxStamina: 100
+        };
+
+        let currentStamina = 100;
+        let isRunning = false;
+        let targetSpeed = stats.baseSpeed;
+        let currentSpeed = stats.baseSpeed;
+
+        // Inventory
+        let carriedChickens = []; // Array storing visual objects trail
+        
+        // Input Management
+        let keys = {};
+        let touchStart = { x: 0, y: 0 };
+        let joystickVector = { x: 0, y: 0 };
+        let isMobile = false;
+
+        // World Objects
+        let chickenArray = [];
+        let maxWildChickens = 18;
+
+        /* ======================================================= */
+        /* INITIALIZATION & GENERATORS */
+        /* ======================================================= */
+        
+        // Setup Map Boundaries visually
+        fence.style.width = MAP_SIZE + "px";
+        fence.style.height = MAP_SIZE + "px";
+
+        function showToast(msg, bg = "rgba(46, 204, 113, 0.95)") {
+            const toast = document.getElementById("game-toast");
+            toast.innerText = msg;
+            toast.style.background = bg;
+            toast.classList.add("show");
+            setTimeout(() => {
+                toast.classList.remove("show");
+            }, 2500);
+        }
+
+        // Initialize Random Flowers & Rocks
+        function generateDecorations() {
+            decoContainer.innerHTML = "";
+            for (let i = 0; i < 60; i++) {
+                const deco = document.createElement("div");
+                const isRock = Math.random() > 0.6;
+                deco.className = isRock ? "deco deco-rock" : "deco deco-flower";
+                
+                const rx = Math.floor(Math.random() * (MAP_SIZE - 200)) + 100;
+                const ry = Math.floor(Math.random() * (MAP_SIZE - 200)) + 100;
+                
+                // Avoid spawning too close to the main coop area
+                if (Math.hypot(rx - 1500, ry - 1500) < 250) continue;
+
+                deco.style.left = rx + "px";
+                deco.style.top = ry + "px";
+                decoContainer.appendChild(deco);
+            }
+        }
+
+        // Initialize Dynamic Chickens
+        function spawnChicken(xPos = null, yPos = null) {
+            const id = "chk_" + Date.now() + "_" + Math.floor(Math.random() * 1000);
+            const chicken = document.createElement("div");
+            chicken.className = "chicken";
+            chicken.id = id;
+
+            // Generate HTML layout
+            chicken.innerHTML = `
+                <div class="chicken-sprite">
+                    <div class="chicken-comb"></div>
+                    <div class="chicken-beak"></div>
+                    <div class="chicken-wing"></div>
+                    <div class="chicken-eye"></div>
+                </div>
+                <div class="shadow-cast"></div>
+            `;
+
+            let cx = xPos;
+            let cy = yPos;
+
+            if (cx === null || cy === null) {
+                // Keep far away from the center coop so players explore map
+                do {
+                    cx = Math.floor(Math.random() * (MAP_SIZE - 300)) + 150;
+                    cy = Math.floor(Math.random() * (MAP_SIZE - 300)) + 150;
+                } while (Math.hypot(cx - 1500, cy - 1500) < 300);
+            }
+
+            chicken.style.left = cx + "px";
+            chicken.style.top = cy + "px";
+            chickensContainer.appendChild(chicken);
+
+            // Behavior properties
+            chickenArray.push({
+                id: id,
+                dom: chicken,
+                x: cx,
+                y: cy,
+                targetX: cx,
+                targetY: cy,
+                actionTimer: Math.random() * 100,
+                speed: 1.2 + Math.random() * 1.5,
+                state: 'idle', // idle, walking, running
+                facing: 1 // 1 for right, -1 for left
+            });
+        }
+
+        function populateChickens() {
+            chickensContainer.innerHTML = "";
+            chickenArray = [];
+            for (let i = 0; i < maxWildChickens; i++) {
+                spawnChicken();
+            }
+        }
+
+        /* ======================================================= */
+        /* START GAME CONTROLLER */
+        /* ======================================================= */
+        function startGame() {
+            if (audioCtx.state === 'suspended') {
+                audioCtx.resume();
+            }
+
+            const nameInput = document.getElementById("playerName").value.trim();
+            const colorSelected = document.getElementById("playerColor").value;
+            const hatSelected = document.getElementById("playerHat").value;
+
+            nameTag.innerText = nameInput || "PETERNAK";
+            bodyColor.style.backgroundColor = colorSelected;
+            hatSlot.innerText = hatSelected;
+
+            // Fade transition
+            menu.style.opacity = "0";
+            setTimeout(() => {
+                menu.style.display = "none";
+                game.style.display = "block";
+                
+                // Set Up Game Elements
+                generateDecorations();
+                populateChickens();
+                
+                // Set up MiniMap Canvas Size
+                minimapCanvas.width = 140;
+                minimapCanvas.height = 140;
+
+                isGameRunning = true;
+                
+                // Sound cue
+                playSound('deposit');
+                showToast("Selamat datang! Tangkap ayam dan bawa mereka ke kandang!", "var(--wood)");
+
+                // Reset position
+                playerX = 1500;
+                playerY = 1500;
+                playerZ = 0;
+                carriedChickens = [];
+                score = 0;
+                document.getElementById("score").innerText = "0";
+                document.getElementById("carryCount").innerText = "0";
+
+                gameLoop();
+            }, 500);
+        }
+
+        /* ======================================================= */
+        /* MOVEMENT & PHYSICS */
+        /* ======================================================= */
+        
+        // Event Listeners for Keyboard Controls
+        document.addEventListener("keydown", (e) => {
+            if (!isGameRunning) return;
+            keys[e.key.toLowerCase()] = true;
+            
+            if (e.key === "Shift") {
+                isRunning = true;
+            }
+            if (e.key === " " || e.key === "Spacebar") {
+                triggerJump();
+            }
+        });
+
+        document.addEventListener("keyup", (e) => {
+            if (!isGameRunning) return;
+            keys[e.key.toLowerCase()] = false;
+            if (e.key === "Shift") {
+                isRunning = false;
+            }
+        });
+
+        // Joystick Logic for Mobile
+        const stick = document.getElementById("stick");
+        const joystick = document.getElementById("joystick");
+
+        joystick.addEventListener("touchstart", (e) => {
+            isMobile = true;
+            const touch = e.touches[0];
+            const rect = joystick.getBoundingClientRect();
+            touchStart.x = rect.left + rect.width / 2;
+            touchStart.y = rect.top + rect.height / 2;
+        });
+
+        joystick.addEventListener("touchmove", (e) => {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const dx = touch.clientX - touchStart.x;
+            const dy = touch.clientY - touchStart.y;
+            const dist = Math.hypot(dx, dy);
+            const maxRadius = 50;
+
+            if (dist === 0) return;
+
+            const angle = Math.atan2(dy, dx);
+            const clampedDist = Math.min(dist, maxRadius);
+            
+            const stickX = Math.cos(angle) * clampedDist;
+            const stickY = Math.sin(angle) * clampedDist;
+
+            stick.style.transform = `translate(${stickX}px, ${stickY}px)`;
+
+            // Normalize vector
+            joystickVector.x = stickX / maxRadius;
+            joystickVector.y = stickY / maxRadius;
+        });
+
+        joystick.addEventListener("touchend", () => {
+            stick.style.transform = "translate(0px, 0px)";
+            joystickVector.x = 0;
+            joystickVector.y = 0;
+        });
+
+        // Running & Jumping triggers (Mobile specific UI buttons)
+        const runBtn = document.getElementById("runBtn");
+        const jumpBtn = document.getElementById("jumpBtn");
+
+        runBtn.addEventListener("touchstart", (e) => {
+            e.preventDefault();
+            isRunning = true;
+            runBtn.style.background = "var(--primary)";
+        });
+        runBtn.addEventListener("touchend", () => {
+            isRunning = false;
+            runBtn.style.background = "rgba(255, 255, 255, 0.85)";
+        });
+
+        jumpBtn.addEventListener("click", () => {
+            triggerJump();
+        });
+
+        function triggerJump() {
+            if (!isJumping && playerZ === 0) {
+                isJumping = true;
+                jumpVelocity = 10;
+                playSound('jump');
+            }
+        }
+
+        /* Update Player Physics */
+        function updatePlayer() {
+            // Determine Direction of Movement
+            let mx = 0;
+            let my = 0;
+
+            if (keys["w"] || keys["arrowup"]) my -= 1;
+            if (keys["s"] || keys["arrowdown"]) my += 1;
+            if (keys["a"] || keys["arrowleft"]) mx -= 1;
+            if (keys["d"] || keys["arrowright"]) mx += 1;
+
+            // Normalize keyboard input vector
+            if (mx !== 0 && my !== 0) {
+                const len = Math.hypot(mx, my);
+                mx /= len;
+                my /= len;
+            }
+
+            // Blend keyboard inputs with Touch Joystick vector
+            if (joystickVector.x !== 0 || joystickVector.y !== 0) {
+                mx = joystickVector.x;
+                my = joystickVector.y;
+            }
+
+            const isMoving = Math.hypot(mx, my) > 0.15;
+
+            // Handle Run Speed and Stamina Burn
+            const speedStat = stats.baseSpeed + (stats.speedLevel * 0.7);
+            if (isRunning && isMoving && currentStamina > 0) {
+                targetSpeed = speedStat * stats.runSpeedMultiplier;
+                currentStamina = Math.max(0, currentStamina - 0.4);
+            } else {
+                targetSpeed = speedStat;
+                currentStamina = Math.min(stats.maxStamina, currentStamina + 0.2);
+            }
+
+            // Update Stamina Bar UI
+            const staminaPct = (currentStamina / stats.maxStamina) * 100;
+            const staminaBar = document.getElementById("staminaBar");
+            staminaBar.style.width = staminaPct + "%";
+            if (currentStamina < 20) {
+                staminaBar.style.backgroundColor = "#e74c3c";
+            } else {
+                staminaBar.style.backgroundColor = "#2ecc71";
+            }
+
+            // Calculate actual velocity
+            currentSpeed += (targetSpeed - currentSpeed) * 0.15;
+            const vx = mx * currentSpeed;
+            const vy = my * currentSpeed;
+
+            // Apply position change
+            playerX += vx;
+            playerY += vy;
+
+            // Boundaries collision check (Keep within Map Limits)
+            const margin = 50;
+            if (playerX < margin) playerX = margin;
+            if (playerX > MAP_SIZE - margin) playerX = MAP_SIZE - margin;
+            if (playerY < margin) playerY = margin;
+            if (playerY > MAP_SIZE - margin) playerY = MAP_SIZE - margin;
+
+            // Visual Orientation & Angle adjustment
+            if (isMoving) {
+                playerAngle = Math.atan2(vy, vx);
+                // Flip player asset depending on facing direction (Left vs Right)
+                if (vx > 0.1) {
+                    spriteWrapper.style.transform = "scaleX(1)";
+                } else if (vx < -0.1) {
+                    spriteWrapper.style.transform = "scaleX(-1)";
+                }
+
+                // Add walking wobble bob animation
+                const frequency = isRunning ? 15 : 8;
+                const amplitude = isRunning ? 10 : 5;
+                const bob = Math.abs(Math.sin(Date.now() / 1000 * frequency)) * amplitude;
+                spriteWrapper.style.transform += ` translateY(${-bob}px)`;
+            } else {
+                spriteWrapper.style.transform = spriteWrapper.style.transform.includes("scaleX(-1)") ? "scaleX(-1)" : "scaleX(1)";
+            }
+
+            // Handle Vertical Jump Physics (Z Axis simulation)
+            if (isJumping) {
+                playerZ += jumpVelocity;
+                jumpVelocity -= gravity;
+                if (playerZ <= 0) {
+                    playerZ = 0;
+                    isJumping = false;
+                }
+            }
+
+            // Render player sprite position in the absolute world
+            player.style.left = playerX + "px";
+            player.style.top = (playerY - playerZ) + "px";
+        }
+
+        /* ======================================================= */
+        /* AUTONOMOUS CHICKEN AI BEHAVIOR */
+        /* ======================================================= */
+        function updateChickens() {
+            chickenArray.forEach((chicken) => {
+                chicken.actionTimer--;
+
+                // Distance metrics to calculate flee behavior
+                const distToPlayer = Math.hypot(playerX - chicken.x, playerY - chicken.y);
+                const isPlayerRunHeading = isRunning && distToPlayer < 200;
+
+                // Flee State (Danger approaching)
+                if (distToPlayer < 120 || isPlayerRunHeading) {
+                    chicken.state = 'running';
+                    chicken.actionTimer = 20; // reset delay
+                    
+                    // Angle away from player
+                    const angleAway = Math.atan2(chicken.y - playerY, chicken.x - playerX);
+                    // Add slight random deviation to fleeing direction
+                    const deviation = (Math.random() - 0.5) * 0.5;
+                    
+                    chicken.targetX = chicken.x + Math.cos(angleAway + deviation) * 150;
+                    chicken.targetY = chicken.y + Math.sin(angleAway + deviation) * 150;
+                    chicken.speed = 3.5;
+                } 
+                // Idle or Wandering states
+                else if (chicken.actionTimer <= 0) {
+                    chicken.actionTimer = Math.floor(Math.random() * 200) + 100;
+                    
+                    if (Math.random() < 0.4) {
+                        chicken.state = 'walking';
+                        const roamDist = 80 + Math.random() * 120;
+                        const angle = Math.random() * Math.PI * 2;
+                        
+                        chicken.targetX = chicken.x + Math.cos(angle) * roamDist;
+                        chicken.targetY = chicken.y + Math.sin(angle) * roamDist;
+                        chicken.speed = 0.8 + Math.random() * 0.8;
+                    } else {
+                        chicken.state = 'idle';
+                        chicken.targetX = chicken.x;
+                        chicken.targetY = chicken.y;
+                    }
+                }
+
+                // Smooth linear movement towards active Target coordinate
+                if (chicken.state !== 'idle') {
+                    const dx = chicken.targetX - chicken.x;
+                    const dy = chicken.targetY - chicken.y;
+                    const dist = Math.hypot(dx, dy);
+
+                    if (dist > 5) {
+                        const step = chicken.speed;
+                        const angle = Math.atan2(dy, dx);
+                        chicken.x += Math.cos(angle) * step;
+                        chicken.y += Math.sin(angle) * step;
+
+                        // Bound check so chickens do not leave playable grass map
+                        const boundaryMargin = 60;
+                        if (chicken.x < boundaryMargin) chicken.x = boundaryMargin;
+                        if (chicken.x > MAP_SIZE - boundaryMargin) chicken.x = MAP_SIZE - boundaryMargin;
+                        if (chicken.y < boundaryMargin) chicken.y = boundaryMargin;
+                        if (chicken.y > MAP_SIZE - boundaryMargin) chicken.y = MAP_SIZE - boundaryMargin;
+
+                        chicken.facing = Math.cos(angle) > 0 ? 1 : -1;
+                    } else {
+                        chicken.state = 'idle';
+                    }
+                }
+
+                // Apply CSS styles based on computed coordinates
+                const wrapper = chicken.dom.querySelector('.chicken-sprite');
+                
+                // Set scale depending on facing direction (left/right)
+                wrapper.style.transform = `scaleX(${chicken.facing})`;
+
+                // Apply dynamic walking wiggle if moving
+                if (chicken.state === 'walking') {
+                    const bob = Math.abs(Math.sin(Date.now() / 150)) * 3;
+                    wrapper.style.transform += ` translateY(${-bob}px)`;
+                } else if (chicken.state === 'running') {
+                    const bob = Math.abs(Math.sin(Date.now() / 80)) * 6;
+                    wrapper.style.transform += ` translateY(${-bob}px) rotate(${Math.sin(Date.now() / 50) * 10}deg)`;
+                } else if (chicken.state === 'idle') {
+                    // Random bird pecking animation
+                    if (Math.random() < 0.02) {
+                        wrapper.style.transform += " scaleY(0.85)";
+                    }
+                }
+
+                chicken.dom.style.left = chicken.x + "px";
+                chicken.dom.style.top = chicken.y + "px";
+            });
+        }
+
+        /* ======================================================= */
+        /* DETECT CAPTURES & DELIVERY MECHANICS */
+        /* ======================================================= */
+        function checkCollisions() {
+            // 1. Pick up chickens
+            if (carriedChickens.length < stats.maxCarry) {
+                for (let i = chickenArray.length - 1; i >= 0; i--) {
+                    const chk = chickenArray[i];
+                    const dist = Math.hypot(playerX - chk.x, playerY - chk.y);
+
+                    // Capture triggers when near and jumping is not preventing pickup
+                    if (dist < 55) {
+                        pickupChicken(chk);
+                        chickenArray.splice(i, 1);
+                        break; // pick up only one per tick frame
+                    }
+                }
+            }
+
+            // 2. Deposit Carry inventory at Cage
+            const distToCage = Math.hypot(playerX - (CAGE_X + CAGE_RADIUS), playerY - (CAGE_Y + CAGE_RADIUS));
+            if (distToCage < 150 && carriedChickens.length > 0) {
+                depositAllChickens();
+            }
+        }
+
+        /* Picked up chicken trail effect builder */
+        function pickupChicken(chickenObj) {
+            // Play Audio
+            playSound('pickup');
+
+            // Remove wild physical game element
+            chickenObj.dom.remove();
+
+            // Create trail representation
+            const trail = document.createElement("div");
+            trail.className = "chicken carrying-chicken";
+            trail.innerHTML = `
+                <div class="chicken-sprite">
+                    <div class="chicken-comb"></div>
+                    <div class="chicken-beak"></div>
+                    <div class="chicken-wing"></div>
+                    <div class="chicken-eye"></div>
+                </div>
+            `;
+            world.appendChild(trail);
+
+            carriedChickens.push({
+                dom: trail,
+                // store positional coordinates that trace behind the leader
+                x: playerX,
+                y: playerY
+            });
+
+            document.getElementById("carryCount").innerText = carriedChickens.length;
+            showToast(`Ayam ditangkap! (${carriedChickens.length}/${stats.maxCarry})`);
+        }
+
+        /* Smooth trailing behind player logic */
+        function updateCarriedTrail() {
+            let leaderX = playerX;
+            let leaderY = playerY;
+
+            carriedChickens.forEach((chicken, index) => {
+                // Calculate position offsets based on index hierarchy
+                const spacing = 45 + (index * 10);
+                const dx = chicken.x - leaderX;
+                const dy = chicken.y - leaderY;
+                const dist = Math.hypot(dx, dy);
+
+                if (dist > spacing) {
+                    const angle = Math.atan2(dy, dx);
+                    // Move chicken closer to leader index point
+                    chicken.x = leaderX + Math.cos(angle) * spacing;
+                    chicken.y = leaderY + Math.sin(angle) * spacing;
+                }
+
+                chicken.dom.style.left = chicken.x + "px";
+                chicken.dom.style.top = (chicken.y + 10) + "px"; // offset below player's feet
+                
+                // Facing direction mimics leader vector
+                const sprite = chicken.dom.querySelector('.chicken-sprite');
+                if (dx > 0) {
+                    sprite.style.transform = "scaleX(-1)";
+                } else {
+                    sprite.style.transform = "scaleX(1)";
+                }
+
+                // Carry bobbing animation
+                const bob = Math.abs(Math.sin((Date.now() / 200) + index)) * 4;
+                sprite.style.transform += ` translateY(${-bob}px)`;
+
+                // Next element follows this chicken
+                leaderX = chicken.x;
+                leaderY = chicken.y;
+            });
+        }
+
+        /* Delivery Event */
+        function depositAllChickens() {
+            playSound('deposit');
+            const count = carriedChickens.length;
+            score += count;
+            
+            showToast(`Delivered +${count} Ayam ke Kandang! 🎉`, "rgba(39, 174, 96, 1.0)");
+
+            // Delete trail entities physically
+            carriedChickens.forEach((chk) => {
+                chk.dom.remove();
+            });
+            carriedChickens = [];
+
+            // UI counters sync
+            document.getElementById("score").innerText = score;
+            document.getElementById("carryCount").innerText = "0";
+
+            // Spawn replacements back into the world instantly to maintain ecology
+            for (let i = 0; i < count; i++) {
+                spawnChicken();
+            }
+        }
+
+        /* ======================================================= */
+        /* UPGRADES SHOPPING SYSTEM */
+        /* ======================================================= */
+        function toggleShop(show) {
+            const modal = document.getElementById("shop-modal");
+            if (show) {
+                modal.style.display = "flex";
+                setTimeout(() => { modal.style.opacity = "1"; }, 10);
+                updateShopButtonsUI();
+            } else {
+                modal.style.opacity = "0";
+                setTimeout(() => { modal.style.display = "none"; }, 300);
+            }
+        }
+
+        function updateShopButtonsUI() {
+            // Speed Price Curve
+            const speedPrice = 10 + (stats.speedLevel - 1) * 8;
+            const speedBtn = document.getElementById("btnBuySpeed");
+            document.getElementById("speedLvlText").innerText = `Level ${stats.speedLevel}`;
+            if (stats.speedLevel >= 10) {
+                speedBtn.innerText = "MAX";
+                speedBtn.className = "buy-btn maxed";
+            } else {
+                speedBtn.innerText = `${speedPrice} 🥚`;
+                speedBtn.className = "buy-btn";
+            }
+
+            // Carry Price Curve
+            const carryPrice = 15 + (stats.carryLevel - 1) * 12;
+            const carryBtn = document.getElementById("btnBuyCarry");
+            document.getElementById("carryLvlText").innerText = `Level ${stats.carryLevel} (Max ${stats.maxCarry})`;
+            if (stats.carryLevel >= 8) {
+                carryBtn.innerText = "MAX";
+                carryBtn.className = "buy-btn maxed";
+            } else {
+                carryBtn.innerText = `${carryPrice} 🥚`;
+                carryBtn.className = "buy-btn";
+            }
+
+            // Stamina Price Curve
+            const staminaPrice = 8 + (stats.staminaLevel - 1) * 6;
+            const staminaBtn = document.getElementById("btnBuyStamina");
+            document.getElementById("staminaLvlText").innerText = `Level ${stats.staminaLevel}`;
+            if (stats.staminaLevel >= 10) {
+                staminaBtn.innerText = "MAX";
+                staminaBtn.className = "buy-btn maxed";
+            } else {
+                staminaBtn.innerText = `${staminaPrice} 🥚`;
+                staminaBtn.className = "buy-btn";
+            }
+        }
+
+        function buyUpgrade(type) {
+            if (type === 'speed') {
+                const cost = 10 + (stats.speedLevel - 1) * 8;
+                if (stats.speedLevel >= 10) return;
+                
+                if (score >= cost) {
+                    score -= cost;
+                    stats.speedLevel++;
+                    playSound('upgrade');
+                    showToast("Upgrade Berhasil! Kecepatan meningkat!");
+                } else {
+                    playSound('fail');
+                    showToast("Telur tidak cukup!", "#e74c3c");
+                }
+            } 
+            else if (type === 'carry') {
+                const cost = 15 + (stats.carryLevel - 1) * 12;
+                if (stats.carryLevel >= 8) return;
+
+                if (score >= cost) {
+                    score -= cost;
+                    stats.carryLevel++;
+                    stats.maxCarry += 1;
+                    playSound('upgrade');
+                    document.getElementById("maxCarryText").innerText = stats.maxCarry;
+                    showToast("Upgrade Berhasil! Kapasitas bertambah!");
+                } else {
+                    playSound('fail');
+                    showToast("Telur tidak cukup!", "#e74c3c");
+                }
+            }
+            else if (type === 'stamina') {
+                const cost = 8 + (stats.staminaLevel - 1) * 6;
+                if (stats.staminaLevel >= 10) return;
+
+                if (score >= cost) {
+                    score -= cost;
+                    stats.staminaLevel++;
+                    stats.maxStamina += 30;
+                    currentStamina = stats.maxStamina;
+                    playSound('upgrade');
+                    showToast("Upgrade Berhasil! Energi maksimal bertambah!");
+                } else {
+                    playSound('fail');
+                    showToast("Telur tidak cukup!", "#e74c3c");
+                }
+            }
+
+            document.getElementById("score").innerText = score;
+            updateShopButtonsUI();
+        }
+
+        // Cosmetic changer
+        function randomizeSkinColor() {
+            if (score >= 5) {
+                score -= 5;
+                document.getElementById("score").innerText = score;
+                const colors = ["#2ecc71", "#3498db", "#9b59b6", "#e74c3c", "#f1c40f", "#e67e22", "#ff66cc", "#1abc9c", "#34495e", "#ff4757"];
+                const randomColor = colors[Math.floor(Math.random() * colors.length)];
+                bodyColor.style.backgroundColor = randomColor;
+                playSound('upgrade');
+                showToast("Baju diubah secara modis!");
+            } else {
+                playSound('fail');
+                showToast("Butuh 5 telur untuk ganti baju!", "#e74c3c");
+            }
+        }
+
+        /* ======================================================= */
+        /* CAMERA RENDERING (SMOOTH LERP FOCUS) */
+        /* ======================================================= */
+        let camX = 1500;
+        let camY = 1500;
+
+        function updateCamera() {
+            // Smoothly ease the focus viewport centered on Player coordinate
+            const targetX = playerX - window.innerWidth / 2;
+            const targetY = (playerY - playerZ) - window.innerHeight / 2;
+
+            camX += (targetX - camX) * 0.1;
+            camY += (targetY - camY) * 0.1;
+
+            // Restrict camera to boundary edges so viewport never shows void edges
+            const maxCamX = MAP_SIZE - window.innerWidth;
+            const maxCamY = MAP_SIZE - window.innerHeight;
+
+            const finalCamX = Math.max(0, Math.min(maxCamX, camX));
+            const finalCamY = Math.max(0, Math.min(maxCamY, camY));
+
+            world.style.transform = `translate(${-finalCamX}px, ${-finalCamY}px)`;
+        }
+
+        /* ======================================================= */
+        /* MINI MAP ENGINE */
+        /* ======================================================= */
+        function renderMinimap() {
+            minimapCtx.clearRect(0, 0, 140, 140);
+            
+            // Draw Mini grass background
+            minimapCtx.fillStyle = "rgba(76, 166, 59, 0.7)";
+            minimapCtx.fillRect(0, 0, 140, 140);
+
+            const scale = 140 / MAP_SIZE;
+
+            // 1. Draw Coop
+            minimapCtx.fillStyle = "#8e5431";
+            minimapCtx.beginPath();
+            minimapCtx.arc((CAGE_X + CAGE_RADIUS) * scale, (CAGE_Y + CAGE_RADIUS) * scale, 12, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.fillStyle = "#e74c3c";
+            minimapCtx.beginPath();
+            minimapCtx.arc((CAGE_X + CAGE_RADIUS) * scale, (CAGE_Y + CAGE_RADIUS) * scale, 6, 0, Math.PI * 2);
+            minimapCtx.fill();
+
+            // 2. Draw Wild Chickens (White Dots)
+            minimapCtx.fillStyle = "#ffffff";
+            chickenArray.forEach((chk) => {
+                minimapCtx.beginPath();
+                minimapCtx.arc(chk.x * scale, chk.y * scale, 3, 0, Math.PI * 2);
+                minimapCtx.fill();
+            });
+
+            // 3. Draw Player Pointer (Orange pulse dot)
+            const pX = playerX * scale;
+            const pY = playerY * scale;
+
+            // pulse effect
+            const pulseRadius = 5 + Math.abs(Math.sin(Date.now() / 150)) * 3;
+            minimapCtx.fillStyle = "rgba(230, 126, 34, 0.4)";
+            minimapCtx.beginPath();
+            minimapCtx.arc(pX, pY, pulseRadius, 0, Math.PI * 2);
+            minimapCtx.fill();
+
+            minimapCtx.fillStyle = "#ffcc00";
+            minimapCtx.strokeStyle = "#fff";
+            minimapCtx.lineWidth = 1;
+            minimapCtx.beginPath();
+            minimapCtx.arc(pX, pY, 4, 0, Math.PI * 2);
+            minimapCtx.fill();
+            minimapCtx.stroke();
+        }
+
+        /* ======================================================= */
+        /* CORE GAME LOOP ENTRY */
+        /* ======================================================= */
+        function gameLoop() {
+            if (!isGameRunning) return;
+
+            updatePlayer();
+            updateChickens();
+            checkCollisions();
+            updateCarriedTrail();
+            updateCamera();
+            renderMinimap();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        // Clean event handling when window size shifts
+        window.addEventListener("resize", () => {
+            if (isGameRunning) updateCamera();
+        });
+
+    </script>
+</body>
+</html>
